@@ -223,14 +223,13 @@ async function setLeaveNickname(member, guild, type, active) {
   }
 }
 
-function buildHelpEmbed(prefix = "m.") {
+function buildHelpEmbed() {
   const helpEmbed = new EmbedBuilder()
     .setColor(COLOR)
     .setTitle("Mihulish - Commands")
     .setDescription(
       "A dark, terminal-inspired Discord utility bot for moderation, staff management, tickets, and LOA/SLOA.\n\n" +
-      `Commands can be used via slash commands (\`/command\`) or server prefix (\`${prefix}command\`).\n` +
-      `Server prefix: \`${prefix}\``,
+      "Use a slash command like `/help`, or mention me first, like `@Mihulish help`. Mention me on my own to open this list.",
     );
 
   const categories = [
@@ -357,9 +356,8 @@ add(
   "Utility",
   "Everyone",
   (i) => {
-    const p = store.getPrefix(i.guildId);
     return respond(i, {
-      components: [buildHelpEmbed(p), buildHelpRow()],
+      components: [buildHelpEmbed(), buildHelpRow()],
     });
   },
 );

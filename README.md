@@ -40,7 +40,7 @@ Run `/settings` without options to view the current guild settings. These values
 
 Mihulish requests only the standard `Guilds`, `GuildModeration`, `GuildMessages`, and `DirectMessages` intents. All privileged intents can stay off.
 
-Use slash commands in servers. Discord withholds content and embeds from ordinary guild messages, so plain prefix commands and automatic farm-link detection cannot rely on those messages. DM modmail can still read direct messages. Automatic member join, leave, and timeout-change logs are unavailable.
+Use slash commands like `/help` in servers, or start a message with a mention of the bot, such as `@Mihulish faq`. Mentioning the bot alone opens help. Discord withholds content and embeds from ordinary guild messages, so plain prefix commands and automatic farm-link detection cannot rely on those messages. DM modmail can still read direct messages. Automatic member join, leave, and timeout-change logs are unavailable.
 
 For the moderation features, invite Mihulish with the Discord permissions it needs, including `View Channel`, `Send Messages`, `Manage Roles` for role-based staff/mute features, `Kick Members`, `Ban Members`, and `Moderate Members` as applicable.
 

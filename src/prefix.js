@@ -49,11 +49,14 @@ function getPrefix(guildId) {
 }
 
 function parsePrefixMessage(message) {
-  const prefix = getPrefix(message.guild.id);
+  if (!message.content) return null;
+  const mention = /^<@!?(\d+)>(?=\s|$)/.exec(message.content);
+  const addressedToBot = mention && mention[1] === message.client.user.id;
+  const prefix = addressedToBot ? mention[0] : getPrefix(message.guild.id);
   if (!message.content.startsWith(prefix)) return null;
 
   const input = message.content.slice(prefix.length).trim();
-  if (!input) return null;
+  if (!input) return addressedToBot ? { name: "help", arguments: [] } : null;
 
   const [name, ...argumentsList] = input.split(/\s+/);
   return { name: name.toLowerCase(), arguments: argumentsList };
@@ -161,7 +164,7 @@ async function handlePrefixMessage(message) {
   const command = parsePrefixMessage(message);
   if (!command) return;
 
-  const p = getPrefix(message.guild.id);
+  const p = message.content.startsWith("<@") ? "@Mihulish " : getPrefix(message.guild.id);
 
   // Schedule the staff message for deletion before running anything, so the
   // cleanup also happens on failed/permission-denied moderation attempts.
@@ -190,7 +193,7 @@ async function handlePrefixMessage(message) {
 
   if (command.name === "help") {
     return reply(message, {
-      components: [buildHelpEmbed(p), buildHelpRow()],
+      components: [buildHelpEmbed(), buildHelpRow()],
     });
   }
 
@@ -213,7 +216,7 @@ async function handlePrefixMessage(message) {
   if (command.name === "prefix") {
     return reply(
       message,
-      "This server uses the `" + p + "` prefix.",
+      "This server uses the `" + getPrefix(message.guild.id) + "` prefix.",
     );
   }
 
