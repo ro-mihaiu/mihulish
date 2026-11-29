@@ -4,9 +4,9 @@ Mihulish is a multi-guild Discord utility and staff bot with a dark terminal-ins
 
 ## Status
 
-The fresh implementation currently includes the foundation, guild-scoped SQLite storage, slash-command metadata, `/help`, LOA, SLOA, warnings, moderation actions, staff registration, expertise tag commands, and ticket claim command surface. Full prefix command support is available alongside slash commands.
+The fresh implementation currently includes the foundation, guild-scoped SQLite storage, slash-command metadata, `/help`, LOA, SLOA, warnings, moderation actions, staff registration, expertise tag commands, and ticket claim command surface. Use slash commands in server channels.
 
-`/update` (or the configured prefix followed by `update`) shows the latest release changes. Edit `updates/latest.json` to change the displayed date, version, or change summaries without changing command code.
+`/update` shows the latest release changes. Edit `updates/latest.json` to change the displayed date, version, or change summaries without changing command code.
 
 Ticket channels are intended to be recognized only inside each guild's configured Support category. Initial panel prefixes are `java`, `br`, `bug`, `report`, and `partnership`. Assignment is deliberately command-driven: staff use `/claim`, `/transfer`, or `/unclaim`. The final channel parsing and assignment persistence should be completed before production deployment.
 
@@ -38,22 +38,11 @@ Run `/settings` without options to view the current guild settings. These values
 
 ## Discord Developer Portal intents
 
-Enable **Server Members Intent** under the bot's privileged gateway intents. Mihulish uses member data for staff management, role checks, moderation target checks, and ticket-user resolution.
+Mihulish requests only the standard `Guilds`, `GuildModeration`, `GuildMessages`, and `DirectMessages` intents. All privileged intents can stay off.
 
-Do **not** enable **Presence Intent**. Mihulish does not read member presence or online status.
+Use slash commands in servers. Discord withholds content and embeds from ordinary guild messages, so plain prefix commands and automatic farm-link detection cannot rely on those messages. DM modmail can still read direct messages. Automatic member join, leave, and timeout-change logs are unavailable.
 
-Enable **Message Content Intent** if you want to use the optional text-command interface. Mihulish uses `m.` by default, and each server can change its prefix with `/settings prefix:<prefix>`.
-
-Prefix commands require both **Message Content Intent** and the normal `GuildMessages` intent. The code ignores bot messages, direct messages, and messages that do not start with the current guild prefix. If you prefer slash commands only, disable Message Content Intent and remove `GatewayIntentBits.MessageContent` from the client configuration.
-
-The bot requests these gateway intents in code:
-
-- `Guilds` — guild, command, channel, and interaction events
-- `GuildMembers` — member and role-related events/lookups
-- `GuildModeration` — moderation-related events
-- `GuildMessages` — delivers message-create events for the optional prefix interface
-- `MessageContent` — allows the bot to read prefixed message content for command parsing
-  For the moderation features, invite Mihulish with the Discord permissions it needs, including `View Channel`, `Send Messages`, `Manage Roles` for role-based staff/mute features, `Kick Members`, `Ban Members`, and `Moderate Members` as applicable.
+For the moderation features, invite Mihulish with the Discord permissions it needs, including `View Channel`, `Send Messages`, `Manage Roles` for role-based staff/mute features, `Kick Members`, `Ban Members`, and `Moderate Members` as applicable.
 
 ## Permissions
 
@@ -67,4 +56,4 @@ DM the bot to start modmail. It asks you to choose a type, then collects that ty
 
 Closing modmail saves an HTML transcript in the configured transcript channel and a full local JSON record at `data/modmail-transcripts/<channel-id>.json`. `data/modmail-transcripts/corpus.jsonl` combines those records for later review. The directory is excluded from Git. Automatic learning considers Java, Bedrock, and bug reports; `/learn review` approves a candidate into a local Markdown draft under `data/wiki-drafts/` for a human to verify and publish. Approval does not publish a wiki page.
 
-`/rules` or `m.rules` posts the rules overview with official links, a dropdown, and a View All Rules button. Selecting one rule returns its embed privately; View All opens a private five-page rule list with a page selector. TheySix Terms, Privacy, and Cookies appear in the embed footer. `m.rule <number>` shows one rule, and `/faq` or `m.faq` shows the FAQ. `/wiki article` searches the current TheySix wiki domain and Minecraft Wiki.
+`/rules` posts the rules overview with official links, a dropdown, and a View All Rules button. Selecting one rule returns its embed privately; View All opens a private five-page rule list with a page selector. TheySix Terms, Privacy, and Cookies appear in the embed footer. `/faq` shows the FAQ. `/wiki article` searches the current TheySix wiki domain and Minecraft Wiki.
