@@ -5,7 +5,7 @@ const { relevantHistory, looksLikeFollowUp } = require("./ask-memory");
 
 const WIKI_HOME = "https://wiki.theysix.tech/w";
 const MINECRAFT_WIKI = "https://minecraft.wiki";
-const SUPPORT = "If this is still unresolved or needs detailed help, dm [me](https://discord.com/users/1530248481481162824)(@mihulish) to make a ticket.";
+const SUPPORT = "If this is still unresolved or needs detailed help, DM <@1530248481481162824> to make a ticket.";
 const REFUSAL = `I can help with Minecraft, TheySix farms, and related downloads only. ${SUPPORT}`;
 const COOLDOWN_MS = 5_000;
 const lastAsk = new Map();
@@ -93,6 +93,15 @@ function commonAnswer(question) {
   return null;
 }
 
+function communityAnswer(question) {
+  const text = question.trim().toLowerCase().replace(/[?.!]+$/, "");
+  if (/^(?:who are you|what are you|who is mihulish|what is mihulish)$/.test(text))
+    return "I'm <@1530248481481162824>, the TheySix Minecraft support bot. I help with farm questions, downloads, wiki guides, and support tickets. Use `/help` to see my commands.";
+  if (/^(?:what(?:'s| is|s) (?:the|this) server|which server is this|what server is this)$/.test(text))
+    return "You're in the TheySix Discord community for Minecraft farms, guides, and support. Use `/server` to see this Discord server's details. If you mean a Minecraft game server address, tell me which one.";
+  return null;
+}
+
 function contextualAnswer(question, context) {
   if (context.some((item) => /\bshulkers?\b/i.test(item.question)) &&
       /\boverworld\b/i.test(question) && /\b(?:built|made|placed|put|bad|wrong|work)\b/i.test(question))
@@ -120,7 +129,8 @@ function completeExcerpt(content, limit = 1300) {
 async function ask(question, userId, guildId) {
   const history = userId && guildId ? store.listAskHistory(guildId, userId) : [];
   const context = relevantHistory(question, history);
-  if (!safeQuestion(question) || (!locallyAllowed(question) && !(context.length && looksLikeFollowUp(question)))) return REFUSAL;
+  const community = communityAnswer(question);
+  if (!safeQuestion(question) || (!community && !locallyAllowed(question) && !(context.length && looksLikeFollowUp(question)))) return REFUSAL;
   const remember = (answer) => {
     if (userId && guildId) {
       try { store.rememberAsk(guildId, userId, question, answer); }
@@ -128,6 +138,7 @@ async function ask(question, userId, guildId) {
     }
     return answer;
   };
+  if (community) return remember(community);
   const correctedAnswer = contextualAnswer(question, context);
   if (correctedAnswer) return remember(correctedAnswer);
   const knownAnswer = looksLikeFollowUp(question) ? null : commonAnswer(question);
@@ -199,4 +210,4 @@ async function ask(question, userId, guildId) {
   }
 }
 
-module.exports = { ask, locallyAllowed, wikiQuery, scopeLabel, commonAnswer, contextualAnswer, relevantSources, completeExcerpt };
+module.exports = { ask, locallyAllowed, wikiQuery, scopeLabel, commonAnswer, communityAnswer, contextualAnswer, relevantSources, completeExcerpt };
