@@ -32,6 +32,7 @@ const REOPEN_CUSTOM_ID = "ticket_reopen";
 const DELETE_CUSTOM_ID = "ticket_delete";
 const CLAIM_CUSTOM_ID = "ticket_claim";
 const REPORT_MESSAGE_CUSTOM_ID = "ticket_report_message";
+const TICKET_PING_ROLE_IDS = ["1106016520762572852", "985228926332829706"];
 
 // Tracks the panel message a user last interacted with, so the modal-submit
 // handler can reset the select menu after the form is filled in. A user can
@@ -638,10 +639,10 @@ async function createTicket(interaction, panel, answers, evidence = null) {
   const created = embed(`📩 ${panelLabel(panel)} modmail`, description.slice(0, 4000));
   created.setFooter({ text: `Mihulish | Modmail · #${panel}${autoAssigned ? " · auto-assigned" : ""}` });
   await channel.send({
-    content: autoAssigned ? `<@${autoAssigned}>` : undefined,
+    content: TICKET_PING_ROLE_IDS.map((id) => `<@&${id}>`).join(" "),
     embeds: [created],
     components: [ticketControls(false, { claimed: Boolean(autoAssigned) })],
-    allowedMentions: { users: autoAssigned ? [autoAssigned] : [] },
+    allowedMentions: { roles: TICKET_PING_ROLE_IDS, users: [] },
   });
 
   await logToChannel(guild, {
@@ -828,6 +829,11 @@ async function closeTicket(interaction, { viaCommand = false, reason = null } = 
           .setLabel("Reopen modmail")
           .setEmoji("🔓")
           .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
+          .setCustomId(DELETE_CUSTOM_ID)
+          .setLabel("Delete modmail")
+          .setEmoji("🗑️")
+          .setStyle(ButtonStyle.Danger),
       ),
     ],
   });
