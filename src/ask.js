@@ -41,6 +41,8 @@ function scopeLabel(completion) {
 }
 
 function commonAnswer(question) {
+  if (/\b(?:create|make|save|build).{0,50}\bschematics?\b/i.test(question))
+    return `To create a Java Edition schematic, install Litematica and MaLiLib for your Minecraft version. In your world, select the build's two opposite corners with the Litematica tool, then open the Litematica menu (M) → Area Selection Browser → Save Schematic. The file goes in your instance's \`schematics\` folder. [Full guide](https://wiki.theysix.tech/w/java/how-to-create-a-schematic)\n\n${SUPPORT}`;
   if (/\b(?:get|find|download|where).{0,50}\bschematics?\b/i.test(question))
     return `To get a TheySix schematic, find the farm's Download Number (DN) in its video description, then use \`/dn\` in the bot-commands channel and open the schematic link. You can also search the [farm archive](https://theysix.tech/#farms). Some farms only have a world download, so a schematic may not be available. [Step-by-step guide](https://wiki.theysix.tech/w/discord/how-to-get-the-schematic-or-world-folder)\n\n${SUPPORT}`;
   return null;
@@ -101,6 +103,8 @@ async function ask(question, userId) {
     return `${clean.slice(0, 1500)}\n\nRead more: ${sourceLinks}\n${SUPPORT}`.slice(0, 1950);
   } catch (error) {
     console.error("[ask] AI request failed:", error.status || error.code || error.name);
+    if (error.status === 402)
+      return `AI is unavailable right now because Bot-Hosting returned 402 (AI Token balance or monthly limit). Try [TheySix Wiki](${WIKI_HOME}) or [Minecraft Wiki](${MINECRAFT_WIKI}). ${SUPPORT}`;
     return "The AI request failed. Please try again later or DM Mihulish to open a support ticket.";
   }
 }
