@@ -5,7 +5,7 @@ const { relevantHistory, looksLikeFollowUp } = require("./ask-memory");
 
 const WIKI_HOME = "https://wiki.theysix.tech/w";
 const MINECRAFT_WIKI = "https://minecraft.wiki";
-const SUPPORT = "If this is still unresolved or needs detailed help, DM Mihulish to open a support ticket.";
+const SUPPORT = "If this is still unresolved or needs detailed help, dm [me](https://discord.com/users/1530248481481162824)(@mihulish) to make a ticket.";
 const REFUSAL = `I can help with Minecraft, TheySix farms, and related downloads only. ${SUPPORT}`;
 const COOLDOWN_MS = 5_000;
 const lastAsk = new Map();
@@ -195,7 +195,7 @@ async function ask(question, userId, guildId) {
     console.error("[ask] AI request failed:", error.status || error.code || error.name);
     if (error.status === 402 && provider === "bot-hosting")
       return `AI is unavailable right now because Bot-Hosting returned 402 (AI Token balance or monthly limit). Try [TheySix Wiki](${WIKI_HOME}) or [Minecraft Wiki](${MINECRAFT_WIKI}). ${SUPPORT}`;
-    return "The AI request failed. Please try again later or DM Mihulish to open a support ticket.";
+    return `The AI request failed. Please try again later. ${SUPPORT}`;
   }
 }
 
