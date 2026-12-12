@@ -24,7 +24,7 @@ function topics(value) {
 }
 
 function looksLikeFollowUp(question) {
-  return /^(?:it\b|its\b|that\b|this\b|the portal\b|the farm\b|my farm\b|what about\b|yes\b|no\b|but\b|still\b|y\s*(?:is\b|[=:])|biome\s*(?:is\b|[=:])|fire spreads?\s*(?:is\b|[=:])|simulation distance\s*(?:is\b|[=:]))/i.test(question.trim());
+  return /^(?:it\b|its\b|that\b|this\b|the portal\b|the farm\b|my farm\b|what about\b|yes\b|no\b|but\b|still\b|(?:i\s+)?(?:built|made|placed|put|moved|set|tried)\s+(?:it|the farm)\b|y\s*(?:is\b|[=:])|biome\s*(?:is\b|[=:])|fire spreads?\s*(?:is\b|[=:])|simulation distance\s*(?:is\b|[=:]))/i.test(question.trim());
 }
 
 function relevantHistory(question, history, now = Date.now()) {
