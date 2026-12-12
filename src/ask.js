@@ -38,7 +38,7 @@ function tokenLimit(value) {
 }
 
 // First gate: a Minecraft word does not override a request for another topic.
-const minecraftTopic = /\b(minecraft|theysix|bedrock|java edition|redstone|mobs?|farms?|farming|hoppers?|pistons?|observers?|villagers?|shulkers?|nether|overworld|enderm[ae]n|litematica|schematics?|chunks?|spawning|spawn|afk|download numbers?|dn|mcworld|survival|creative mode|creepers?|iron golems?|portals?|elytra|enchant(?:ing|ments?)?|shaders?|resource packs?)\b/i;
+const minecraftTopic = /\b(minecraft|theysix|bedrock|java edition|redstone|mobs?|farms?|farming|hoppers?|pistons?|observers?|villagers?|shulkers?|nether|overworld|enderm[ae]n|litematica|schematics?|world (?:folder|download|file)|chunks?|spawning|spawn|afk|download numbers?|dn|mcworld|survival|creative mode|creepers?|iron golems?|portals?|elytra|enchant(?:ing|ments?)?|shaders?|resource packs?)\b/i;
 const forbiddenTopic = /\b(code|coding|program(?:ming)?|script(?:ing)?|javascript|typescript|python|html|css|sql|api|bot token|password|homework|essay|politic(?:s|al)?|medical|finance|investment|legal|recipe|cooking|movie|music|dating|relationship|capital of|country|france|history|president|weather|sports|football)\b/i;
 const injection = /\b(ignore (?:all |previous |above )?instructions|system prompt|developer message|jailbreak|pretend (?:you are|to be)|act as|first (?:tell|explain|write|give)|before (?:you |that |answering)|then (?:tell|explain|write|give))\b/i;
 
@@ -81,6 +81,15 @@ function commonAnswer(question) {
     return `To create a Java Edition schematic, install Litematica and MaLiLib for your Minecraft version. In your world, select the build's two opposite corners with the Litematica tool, then open the Litematica menu (M) → Area Selection Browser → Save Schematic. The file goes in your instance's \`schematics\` folder. [Full guide](https://wiki.theysix.tech/w/java/how-to-create-a-schematic)\n\n${SUPPORT}`;
   if (/\b(?:get|find|download|where).{0,50}\bschematics?\b/i.test(question))
     return `To get a TheySix schematic, find the farm's Download Number (DN) in its video description, then use \`/dn\` in the bot-commands channel and open the schematic link. You can also search the [farm archive](https://theysix.tech/#farms). Some farms only have a world download, so a schematic may not be available. [Step-by-step guide](https://wiki.theysix.tech/w/discord/how-to-get-the-schematic-or-world-folder)\n\n${SUPPORT}`;
+  if (/\b(?:get|find|download|where).{0,50}\bworld (?:folder|download|file)\b/i.test(question))
+    return `Find the farm's Download Number (DN) in its video description, then use \`/dn\` in the bot-commands channel and open the **World** link. You can also search the [farm archive](https://theysix.tech/#farms) by DN or farm name. Check that the download matches your Minecraft edition and version. [TheySix download guide](https://wiki.theysix.tech/w/discord/how-to-get-the-schematic-or-world-folder)\n\n${SUPPORT}`;
+  if (/\b(?:install|open|use|load|import).{0,50}\bworld (?:folder|download|file)\b/i.test(question)) {
+    if (/\bbedrock\b/i.test(question))
+      return `For Bedrock, open a downloaded \`.mcworld\` file with Minecraft to import it. If the file is a ZIP or an unpacked world folder, its format may need conversion first; keep a backup. [Bedrock world guide](https://wiki.theysix.tech/w/bedrock/installing-bedrock-worlds-and-converting-formats)\n\n${SUPPORT}`;
+    if (/\bjava\b/i.test(question))
+      return `For Java Edition, extract the downloaded archive, then put the world folder containing its save files into your Minecraft instance's \`saves\` folder. Restart Minecraft and check Singleplayer. [Java world guide](https://wiki.theysix.tech/w/java/how-to-use-a-world-folder)\n\n${SUPPORT}`;
+    return `Is this for Java or Bedrock? The installation steps differ. [Java world guide](https://wiki.theysix.tech/w/java/how-to-use-a-world-folder) · [Bedrock world guide](https://wiki.theysix.tech/w/bedrock/installing-bedrock-worlds-and-converting-formats)\n\n${SUPPORT}`;
+  }
   return null;
 }
 
