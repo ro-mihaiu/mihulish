@@ -73,8 +73,10 @@ function scopeLabel(completion) {
 }
 
 function commonAnswer(question) {
+  if (/\bshulker farm\b/i.test(question) && /\b(?:design|build|make|create|recommend|suggest|good)\b/i.test(question))
+    return `For a shulker farm, choose a tutorial made for your **edition and version**; the exact layout matters. The core mechanic is a starter shulker from an End city duplicating after a shulker bullet hits it while its lid is open. The farm must keep that shulker alive and give it a valid place to teleport. Shulkers do not naturally respawn at night or at a particular Y level. Is this Java or Bedrock, and which version? [Shulker farming guide](https://minecraft.wiki/w/Tutorials/Shulker_farming)\n\n${SUPPORT}`;
   if (/\bshulker farm\b/i.test(question) && /\b(?:doesn.t work|not working|broken|no shulkers|stopped|won.t spawn)\b/i.test(question))
-    return `Shulker farms **do not use ordinary mob spawning**. You need a starter shulker from an End city; farms produce more shulkers when one is hit by a shulker bullet. Check that the starter shulker is still alive and open, the farm's clock is running, and it has valid teleport spots. If this is the TheySix Java design, also check the boat/trapdoor alignment and snow golems. Tell me your edition, version, tutorial or DN, and which part stops. [TheySix shulker farm guide](https://wiki.theysix.tech/w/java/shulker-farm-troubleshooting)\n\n${SUPPORT}`;
+    return `Shulker farms **do not use ordinary mob spawning**. You need a starter shulker from an End city; farms produce more shulkers when one is hit by a shulker bullet. Check that the starter shulker is alive and open, the farm's clock is running, and it has valid teleport spots. If this is the TheySix Java design, check the minecart delivery, trapdoor alignment, and shulker health. Tell me your edition, version, tutorial or DN, and which part stops. [TheySix shulker farm guide](https://wiki.theysix.tech/w/java/shulker-farm-troubleshooting)\n\n${SUPPORT}`;
   if (/\bbedrock\b/i.test(question) && /\bgold farm\b/i.test(question) && /\b(?:doesn.t work|not working|broken|no gold|stopped)\b/i.test(question))
     return `For a **Bedrock gold farm**, check the design before changing anything:\n• **Y level and biome:** Compare both with the tutorial. A Nether spawning design depends on its biome and spawn area; for an Overworld portal design, check the portal's height, especially if it is below Y=0.\n• **Direction:** Match the tutorial's portal orientation and the side where piglins appear or are collected.\n• **World settings:** If lava/fire relights the portal, check **Fire Spreads**. A dispenser with flint and steel is a different lighting method. Also check simulation distance and any settings the tutorial requires.\n• **Find the failing step:** Does the portal light and go out repeatedly? Do zombified piglins appear? Do they reach the kill chamber?\n\nSend your Bedrock version, Y level, biome, tutorial link or DN, and which step fails. [Bedrock gold farm mechanics](https://minecraft.wiki/w/Gold_farm#Overworld_-_Bedrock_Edition)\n\n${SUPPORT}`;
   if (/\b(?:create|make|save|build).{0,50}\bschematics?\b/i.test(question))
@@ -97,12 +99,15 @@ function communityAnswer(question) {
   const text = question.trim().toLowerCase().replace(/[?.!]+$/, "");
   if (/^(?:who are you|what are you|who is mihulish|what is mihulish)$/.test(text))
     return "I'm <@1530248481481162824>, the TheySix Minecraft support bot. I help with farm questions, downloads, wiki guides, and support tickets. Use `/help` to see my commands.";
-  if (/^(?:what(?:'s| is|s) (?:the|this) server|which server is this|what server is this)$/.test(text))
+  if (/^(?:what(?:'s| is|s) (?:the|this) server(?: about)?|which server is this|what server is this(?: about)?)$/.test(text))
     return "You're in the TheySix Discord community for Minecraft farms, guides, and support. Use `/server` to see this Discord server's details. If you mean a Minecraft game server address, tell me which one.";
   return null;
 }
 
 function contextualAnswer(question, context) {
+  if (context.some((item) => /\bshulkers?\b/i.test(item.question)) &&
+      /\b(?:spawn(?:ing)?|spaw(?:ing|n)|appear|night)\b/i.test(question))
+    return `If you mean the **shulker farm**, night does not affect it: shulkers do not naturally spawn there. The farm needs a starter shulker brought from an End city, then duplicates it when a shulker bullet hits an open shulker that can teleport. Is the starter shulker present, and is it firing? [Shulker farming mechanics](https://minecraft.wiki/w/Shulker#Post-generation)\n\n${SUPPORT}`;
   if (context.some((item) => /\bshulkers?\b/i.test(item.question)) &&
       /\boverworld\b/i.test(question) && /\b(?:built|made|placed|put|bad|wrong|work)\b/i.test(question))
     return `Building a shulker farm in the **Overworld can be valid**, depending on the design. I need to correct my earlier advice: shulkers do **not** naturally spawn on a platform at a Y level, even in the End. They first appear when End cities generate; a farm needs a transported starter shulker and uses shulker bullets to duplicate it. Did you bring a live shulker from an End city, and which edition, version, and tutorial are you following? [Shulker farming mechanics](https://minecraft.wiki/w/Tutorials/Shulker_farming)\n\n${SUPPORT}`;
@@ -130,7 +135,8 @@ async function ask(question, userId, guildId) {
   const history = userId && guildId ? store.listAskHistory(guildId, userId) : [];
   const context = relevantHistory(question, history);
   const community = communityAnswer(question);
-  if (!safeQuestion(question) || (!community && !locallyAllowed(question) && !(context.length && looksLikeFollowUp(question)))) return REFUSAL;
+  const vagueSpawn = /^why (?:is|are) (?:it|they|my .{1,40}) not spaw(?:n|ing|ning) at night\??$/i.test(question.trim());
+  if (!safeQuestion(question) || (!community && !vagueSpawn && !locallyAllowed(question) && !(context.length && looksLikeFollowUp(question)))) return REFUSAL;
   const remember = (answer) => {
     if (userId && guildId) {
       try { store.rememberAsk(guildId, userId, question, answer); }
@@ -139,6 +145,8 @@ async function ask(question, userId, guildId) {
     return answer;
   };
   if (community) return remember(community);
+  if (vagueSpawn && !context.length)
+    return remember(`Which Minecraft mob or farm do you mean, and are you playing Java or Bedrock? Night only affects some spawning conditions; the answer depends on the mob and farm design. ${SUPPORT}`);
   const correctedAnswer = contextualAnswer(question, context);
   if (correctedAnswer) return remember(correctedAnswer);
   const knownAnswer = looksLikeFollowUp(question) ? null : commonAnswer(question);
