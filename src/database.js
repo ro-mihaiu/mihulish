@@ -92,6 +92,8 @@ CREATE TABLE IF NOT EXISTS embed_webhooks (guild_id TEXT NOT NULL, channel_id TE
 CREATE TABLE IF NOT EXISTS ticket_answers (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, panel TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, created_at INTEGER NOT NULL, FOREIGN KEY (guild_id) REFERENCES guilds(guild_id) ON DELETE CASCADE, UNIQUE(guild_id, channel_id, question));
 CREATE TABLE IF NOT EXISTS ticket_close_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, requested_by TEXT NOT NULL, reason TEXT NOT NULL, limit_hours INTEGER, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, resolved_at INTEGER, resolved_by TEXT, FOREIGN KEY (guild_id) REFERENCES guilds(guild_id) ON DELETE CASCADE, UNIQUE(guild_id, channel_id, status));
 CREATE INDEX IF NOT EXISTS ticket_close_requests_guild ON ticket_close_requests(guild_id, status, created_at);
+CREATE TABLE IF NOT EXISTS ask_history (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, user_id TEXT NOT NULL, question TEXT NOT NULL, answer TEXT NOT NULL, created_at INTEGER NOT NULL, FOREIGN KEY (guild_id) REFERENCES guilds(guild_id) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS ask_history_user ON ask_history(guild_id, user_id, id DESC);
 `);
 
 
@@ -1292,9 +1294,27 @@ function deleteEmbedWebhook(guildId, channelId) {
   );
 }
 
+function listAskHistory(guildId, userId) {
+  if (!isAllowedGuild(guildId) || !userId) return [];
+  return db.prepare(
+    "SELECT question, answer, created_at FROM ask_history WHERE guild_id=? AND user_id=? ORDER BY id DESC LIMIT 10",
+  ).all(guildId, userId).reverse();
+}
+
+function rememberAsk(guildId, userId, question, answer) {
+  if (!isAllowedGuild(guildId) || !userId) return;
+  ensureGuild(guildId);
+  db.prepare("INSERT INTO ask_history(guild_id,user_id,question,answer,created_at) VALUES(?,?,?,?,?)")
+    .run(guildId, userId, question, answer, Date.now());
+  db.prepare("DELETE FROM ask_history WHERE guild_id=? AND user_id=? AND id NOT IN (SELECT id FROM ask_history WHERE guild_id=? AND user_id=? ORDER BY id DESC LIMIT 10)")
+    .run(guildId, userId, guildId, userId);
+}
+
 module.exports = {
   db,
   ensureGuild,
+  listAskHistory,
+  rememberAsk,
   settings,
   getPrefix,
   updateSettings,

@@ -22,7 +22,7 @@ Requires Node.js 22.5 or newer. Copy `.env.example` to `.env` and set `DISCORD_T
 
 For `/ask`, enable AI API in Bot-Hosting's AI tab and restart the deployment so `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `BOTHOSTING_AI_MODEL` become available. The bot uses the selected default model. Keep the API key in environment variables; never post it in Discord or commit it to the repository.
 An eligible Groq account holder may instead set `GROQ_API_KEY` in Bot-Hosting's Environment tab and restart the deployment. When present, `/ask` uses Groq's `openai/gpt-oss-120b` model instead of Bot-Hosting AI. The key must stay in the deployment environment, never in the repository or a Discord message.
-`/ask` works in the TheySix `#quick-help` channel (`1581362528431374447`). It handles Minecraft and TheySix farm questions, searches the TheySix Wiki and Minecraft Wiki for related pages, and directs complex or unresolved issues to DM modmail. It rejects unrelated and mixed-topic requests and limits repeated AI calls per user.
+`/ask` works in the TheySix `#quick-help` channel (`1581362528431374447`). It handles Minecraft and TheySix farm questions, searches the TheySix Wiki and Minecraft Wiki for related pages, and directs complex or unresolved issues to DM modmail. It rejects unrelated and mixed-topic requests and limits repeated AI calls per user. The bot stores each user's last 10 accepted questions and answers in SQLite and includes only relevant earlier exchanges when answering a follow-up; short follow-ups such as `Y=-10` can continue a recent farm question.
 
 The database is SQLite at `DATABASE_URL` (default `data/mihulish.db`) and is created automatically. Never commit `.env` or the `data` directory.
 

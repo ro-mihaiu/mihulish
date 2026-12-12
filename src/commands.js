@@ -379,7 +379,7 @@ add(
     if (i.channelId !== "1581362528431374447")
       return respond(i, { content: "Use `/ask` in <#1581362528431374447>.", allowedMentions: { parse: [] } });
     return respond(i, {
-      content: await require("./ask").ask(i.options.getString("question", true), i.user.id),
+      content: await require("./ask").ask(i.options.getString("question", true), i.user.id, i.guildId),
       allowedMentions: { parse: [] },
     });
   },
