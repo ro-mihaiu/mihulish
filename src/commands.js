@@ -271,6 +271,7 @@ function buildHelpEmbed() {
         { name: "panel", desc: "Post the ticket panel so users can open tickets" },
         { name: "close", desc: "Close the current ticket and save a transcript" },
         { name: "closerequest", desc: "Request that the current ticket be closed (optionally with a time limit)" },
+        { name: "tickets export", desc: "Export archived ticket transcripts" },
       ],
     },
     {
@@ -286,7 +287,6 @@ function buildHelpEmbed() {
         { name: "poll", desc: "Create a button-vote poll with optional timer" },
         { name: "remind", desc: "Set a personal reminder that survives restarts" },
         { name: "embed", desc: "Create and manage saved embed messages" },
-        { name: "learn", desc: "Manage auto-learning from tickets (create wiki)" },
         { name: "invite", desc: "Get the bot invite link" },
       ],
     },
@@ -375,10 +375,14 @@ add(
       .setRequired(true)
       .setMaxLength(1000)),
   "Utility", "Everyone",
-  async (i) => respond(i, {
-    content: await require("./ask").ask(i.options.getString("question", true), i.user.id),
-    allowedMentions: { parse: [] },
-  }),
+  async (i) => {
+    if (i.channelId !== "1581362528431374447")
+      return respond(i, { content: "Use `/ask` in <#1581362528431374447>.", allowedMentions: { parse: [] } });
+    return respond(i, {
+      content: await require("./ask").ask(i.options.getString("question", true), i.user.id),
+      allowedMentions: { parse: [] },
+    });
+  },
 );
 add(
   new SlashCommandBuilder()
@@ -1666,6 +1670,18 @@ add(ticketCmd, "Tickets", "Everyone", async (i) => {
     ephemeral: true,
   });
 });
+add(
+  new SlashCommandBuilder()
+    .setName("tickets")
+    .setDescription("Ticket archive tools")
+    .addSubcommand((s) => s.setName("export").setDescription("Export all archived transcripts as JSONL")),
+  "Tickets", "Administrator",
+  async (i) => {
+    if (!i.memberPermissions?.has(PermissionFlagsBits.Administrator) && !isBotOwner(i.user.id, i.client))
+      return deny(i, "Only server administrators can export private ticket transcripts.");
+    return require("./ticket-export").exportTickets(i);
+  },
+);
 
 const panelCmd = new SlashCommandBuilder()
   .setName("panel")
@@ -2967,176 +2983,6 @@ add(cmdCmd, "Utility", "Manage Messages", async (i) => {
     components: [embed("Custom commands", lines.join("\n"))],
   });
 });
-const { learnFromClosedTicket, reviewTicketLearning, buildLearningReviewEmbed, isLearningEnabled, setLearningEnabled, learnFromTranscriptChannel } = require("./ticket-learning");
-
-// ---------------- Ticket Learning (auto-wiki from tickets) ----------------
-const learnCmd = new SlashCommandBuilder()
-  .setName("learn")
-  .setDescription("Manage auto-learning from tickets")
-  .addSubcommand((s) =>
-    s.setName("status").setDescription("Show auto-learning status and pending entries"),
-  )
-  .addSubcommand((s) =>
-    s
-      .setName("enable")
-      .setDescription("Enable auto-learning for this server"),
-  )
-  .addSubcommand((s) =>
-    s
-      .setName("disable")
-      .setDescription("Disable auto-learning for this server"),
-  )
-  .addSubcommand((s) =>
-    s
-      .setName("review")
-      .setDescription("Review a pending learning entry")
-      .addIntegerOption((o) =>
-        o.setName("id").setDescription("Learning entry ID").setRequired(true),
-      )
-      .addStringOption((o) =>
-        o
-          .setName("action")
-          .setDescription("Approve (saves a local wiki draft) or reject")
-          .setRequired(true)
-          .addChoices(
-            { name: "Approve", value: "approve" },
-            { name: "Reject", value: "reject" },
-          ),
-      )
-      .addStringOption((o) =>
-        o.setName("name").setDescription("Custom wiki article name (optional)"),
-      ),
-  )
-  .addSubcommand((s) =>
-    s
-      .setName("list")
-      .setDescription("List all learning entries (pending + approved)")
-      .addStringOption((o) =>
-        o
-          .setName("status")
-          .setDescription("Filter by status")
-          .addChoices(
-            { name: "Pending", value: "pending" },
-            { name: "Approved", value: "approved" },
-            { name: "Rejected", value: "rejected" },
-            { name: "Wiki Created", value: "wiki_created" },
-          ),
-      ),
-  )
-  .addSubcommand((s) =>
-    s
-      .setName("import")
-      .setDescription("Import learning from ticket transcripts in a channel")
-      .addChannelOption((o) =>
-        o
-          .setName("channel")
-          .setDescription("Channel containing ticket transcripts (HTML attachments)")
-          .setRequired(true),
-      )
-      .addIntegerOption((o) =>
-        o
-          .setName("limit")
-          .setDescription("Max transcripts to process (default: 50)")
-          .setMinValue(1)
-          .setMaxValue(500),
-      ),
-  );
-add(learnCmd, "Utility", "Manage Messages", async (i) => {
-  if (
-    !i.memberPermissions?.has(PermissionFlagsBits.ManageMessages) &&
-    !isBotOwner(i.user.id, i.client)
-  )
-    return deny(i, "You need Manage Messages to manage auto-learning.");
-  const sub = i.options.getSubcommand();
-
-  if (sub === "status") {
-    const enabled = isLearningEnabled(i.guildId);
-    const pending = store.listTicketLearning(i.guildId, "pending").length;
-    const total = store.listTicketLearning(i.guildId).length;
-    return respond(i, {
-      components: [
-        embed(
-          "Auto-learning status",
-          `Enabled: ${enabled ? "Yes" : "No"}\nPending review: ${pending}\nTotal entries: ${total}`,
-        ),
-      ],
-      ephemeral: true,
-    });
-  }
-
-  if (sub === "enable") {
-    setLearningEnabled(i.guildId, true);
-    return respond(i, { content: "Auto-learning enabled for this server." });
-  }
-
-  if (sub === "disable") {
-    setLearningEnabled(i.guildId, false);
-    return respond(i, { content: "Auto-learning disabled for this server." });
-  }
-
-  if (sub === "review") {
-    const id = i.options.getInteger("id");
-    const action = i.options.getString("action");
-    const name = i.options.getString("name");
-    const entry = store.getTicketLearning(i.guildId, id);
-    if (!entry) return deny(i, `No learning entry found with ID ${id}.`);
-    if (entry.status !== "pending") return deny(i, `This entry is already ${entry.status}.`);
-
-    const result = await reviewTicketLearning(i.guild, i, id, action, name);
-    if (result.error) return deny(i, result.error);
-    return respond(i, { content: result.message });
-  }
-
-  if (sub === "import") {
-    const channel = i.options.getChannel("channel");
-    if (!channel.isTextBased() || channel.isVoiceBased())
-      return deny(i, "Please choose a text channel.");
-    const limit = i.options.getInteger("limit") || 50;
-    // The command dispatcher (index.js) already deferred this interaction, so
-    // respond() will edit the existing reply instead of deferring again.
-    const results = await learnFromTranscriptChannel(i.guild, channel, limit);
-    const summary = [
-      `Processed: ${results.processed} transcript(s)`,
-      `Learned: ${results.learned} new knowledge item(s)`,
-    ];
-    if (results.errors.length) summary.push(`Errors: ${results.errors.length}`);
-    const details = results.errors.length
-      ? `\n\n**Errors:**\n${results.errors.slice(0, 5).map((e) => `• ${e}`).join("\n")}${results.errors.length > 5 ? `\n…and ${results.errors.length - 5} more` : ""}`
-      : "";
-    return respond(i, {
-      content: `Transcript import complete.\n${summary.join("\n")}${details}`,
-    });
-  }
-
-  // list
-  const statusFilter = i.options.getString("status");
-  const entries = store.listTicketLearning(i.guildId, statusFilter);
-  if (!entries.length) return respond(i, { content: "No learning entries found." });
-  const lines = entries.map((e) => {
-    const q = e.question.length > 60 ? e.question.slice(0, 60) + "…" : e.question;
-    const a = e.answer.length > 60 ? e.answer.slice(0, 60) + "…" : e.answer;
-    const wiki = e.wiki_article_name ? ` → wiki: **${e.wiki_article_name}**` : "";
-    return `\`#${e.id}\` [${e.status}] ${e.panel || "general"} | Q: ${q} | A: ${a}${wiki}`;
-  });
-  return respond(i, {
-    components: [embed(`Learning entries (${entries.length})`, lines.slice(0, 20).join("\n"))],
-    ephemeral: true,
-  });
-});
-commands.find((c) => c.data.name === "learn").autocomplete = async (i) => {
-  if (i.options.getSubcommand(false) !== "review") return i.respond([]).catch(() => {});
-  const query = String(i.options.getFocused() || "");
-  const choices = store
-    .listTicketLearning(i.guildId, "pending")
-    .filter((e) => !query || String(e.id).includes(query) || e.question.toLowerCase().includes(query.toLowerCase()))
-    .slice(0, 25)
-    .map((e) => ({
-      name: `#${e.id} ${e.question.slice(0, 80)}`.slice(0, 100),
-      value: String(e.id),
-    }));
-  return i.respond(choices).catch(() => {});
-}
-
 // ---------------- Saved embeds ----------------
 // Embeds are posted through a per-channel webhook that is named and dressed
 // after the server, so the resulting message looks native instead of carrying
@@ -3774,9 +3620,4 @@ module.exports = {
   handlePollVote,
   finishEndedPolls,
   deliverDueReminders,
-  learnFromClosedTicket,
-  reviewTicketLearning,
-  buildLearningReviewEmbed,
-  isLearningEnabled,
-  setLearningEnabled,
 };

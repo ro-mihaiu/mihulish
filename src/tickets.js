@@ -793,12 +793,6 @@ async function closeTicket(interaction, { viaCommand = false, reason = null } = 
   if (!viaCommand && !interaction.deferred && !interaction.replied) await interaction.deferReply({ flags: 64 });
 
   await generateAndPostTranscript(guild, interaction.channel, t, "closed", interaction.user);
-  if (["java", "br", "bug"].includes(t.panel)) {
-    const { learnFromClosedTicket, isLearningEnabled } = require("./ticket-learning");
-    if (isLearningEnabled(guild.id))
-      await learnFromClosedTicket(guild, interaction.channel, t).catch((e) => console.error("[tickets] learning:", e.message));
-  }
-
   // Rename with the closed- prefix — the ChannelUpdate handler in index.js
   // will mark the ticket CLOSED and strip the claim automatically.
   store.saveTicket(guild.id, interaction.channelId, t.panel, t.ticket_user_id, "CLOSED");

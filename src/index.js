@@ -391,7 +391,10 @@ client.on(Events.InteractionCreate, async (i) => {
   if (!command) return;
   if (!i.isMessageContextMenuCommand() && !(i.commandName === "ticket" && i.options.getSubcommand(false) === "create")) {
     try {
-      await i.deferReply();
+      await i.deferReply((i.commandName === "tickets" && i.options.getSubcommand(false) === "export") ||
+        (i.commandName === "ask" && i.channelId !== "1581362528431374447")
+        ? { flags: 64 }
+        : {});
     } catch (e) {
       console.error("[interaction] failed to acknowledge command:", e);
       return;

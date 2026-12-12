@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12",
+  "version": "v1.16.5",
+  "changes": [
+    "Restricted `/ask` to the TheySix #quick-help channel, with a private redirect elsewhere.",
+    "Removed `/learn` and disabled automatic learning from closed tickets.",
+    "Added administrator-only `/tickets export` to download all accessible transcript attachments from the archive channel as private JSONL files."
+  ]
+}
