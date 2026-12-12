@@ -6,7 +6,7 @@ Mihulish is a multi-guild Discord utility and staff bot with a dark terminal-ins
 
 The fresh implementation currently includes the foundation, guild-scoped SQLite storage, slash-command metadata, `/help`, LOA, SLOA, warnings, moderation actions, staff registration, expertise tag commands, and ticket claim command surface. Use slash commands in server channels.
 
-`/update` shows the latest release changes. Edit `updates/latest.json` to change the displayed date, version, or change summaries without changing command code.
+`/update` shows the latest release changes. `/update version:v1.16.3` shows a stored release; the version field suggests available logs. Each release has an `updates/vX.Y.Z.json` file, and `updates/latest.json` is a copy of the newest release.
 
 Ticket channels are intended to be recognized only inside each guild's configured Support category. Initial panel prefixes are `java`, `br`, `bug`, `report`, and `partnership`. Assignment is deliberately command-driven: staff use `/claim`, `/transfer`, or `/unclaim`. The final channel parsing and assignment persistence should be completed before production deployment.
 
@@ -19,6 +19,9 @@ Ticket channels are intended to be recognized only inside each guild's configure
 ## Setup
 
 Requires Node.js 22.5 or newer. Copy `.env.example` to `.env` and set `DISCORD_TOKEN`, `CLIENT_ID`, and optionally `OWNER_ID` (your Discord user ID for global bot owner bypass across settings and staff commands). Use `DISCORD_GUILD_ID` only as an optional development shortcut for registering commands in one guild; leave it empty for global command registration when running on multiple servers. Run `npm install`, then `npm start`.
+
+For `/ask`, enable AI API in Bot-Hosting's AI tab and restart the deployment so `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `BOTHOSTING_AI_MODEL` become available. The bot uses the selected default model. Keep the API key in environment variables; never post it in Discord or commit it to the repository.
+`/ask` handles Minecraft and TheySix farm questions, searches the TheySix Wiki and Minecraft Wiki for related pages, and directs complex or unresolved issues to DM modmail. It rejects unrelated and mixed-topic requests and limits repeated AI calls per user.
 
 The database is SQLite at `DATABASE_URL` (default `data/mihulish.db`) and is created automatically. Never commit `.env` or the `data` directory.
 
@@ -40,7 +43,7 @@ Run `/settings` without options to view the current guild settings. These values
 
 Mihulish requests only the standard `Guilds`, `GuildModeration`, `GuildMessages`, and `DirectMessages` intents. All privileged intents can stay off.
 
-Use slash commands like `/help` in servers, or start a message with a mention of the bot, such as `@Mihulish faq`. Mentioning the bot alone opens help. Discord withholds content and embeds from ordinary guild messages, so plain prefix commands and automatic farm-link detection cannot rely on those messages. DM modmail can still read direct messages. Automatic member join, leave, and timeout-change logs are unavailable.
+Use slash commands like `/help` in servers. DM modmail can still read direct messages. Automatic member join, leave, and timeout-change logs are unavailable.
 
 For the moderation features, invite Mihulish with the Discord permissions it needs, including `View Channel`, `Send Messages`, `Manage Roles` for role-based staff/mute features, `Kick Members`, `Ban Members`, and `Moderate Members` as applicable.
 

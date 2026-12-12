@@ -1,11 +1,10 @@
 {
-  "date": "2026-11-08",
-  "version": "v1.16.3",
+  "date": "2026-12-12",
+  "version": "v1.16.4",
   "changes": [
-    "DM Mihulish to start modmail: choose a support type, answer its questions, then continue with staff in the private channel the bot creates for you.",
-    "Fixed duplicate mention IDs in `/ticket transfer`, a null-user error when closing modmail, and the unused dependency warning during installation.",
-    "Remade `/rules` with detailed rule embeds. View All Rules now opens a private five-page list with a page selector, so every rule can be read.",
-    "Moved TheySix Terms, Privacy, and Cookies from rules action buttons into the embed footers.",
-    "Added prefix access: `m.rules` posts the overview, `m.rule <number>` shows one rule, and `m.faq` shows the FAQ."
+    "Added `/ask question:<text>` using the Bot-Hosting AI API, Minecraft-only topic checks, TheySix Wiki and Minecraft Wiki references, and a DM support ticket handoff.",
+    "Added `/server` with server details including members, channels, roles, emojis, stickers, boosts, verification, and creation date.",
+    "Added `/update version:<version>` with suggestions for older release logs; leaving the version blank shows the latest log.",
+    "Disabled text-prefix commands so commands are used through Discord slash commands."
   ]
 }

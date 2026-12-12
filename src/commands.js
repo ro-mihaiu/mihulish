@@ -229,7 +229,7 @@ function buildHelpEmbed() {
     .setTitle("Mihulish - Commands")
     .setDescription(
       "A dark, terminal-inspired Discord utility bot for moderation, staff management, tickets, and LOA/SLOA.\n\n" +
-      "Use a slash command like `/help`, or mention me first, like `@Mihulish help`. Mention me on my own to open this list.",
+      "Use a slash command like `/help` to get started.",
     );
 
   const categories = [
@@ -277,9 +277,10 @@ function buildHelpEmbed() {
       name: "⚙️ Utility & Settings",
       cmds: [
         { name: "help", desc: "Learn about Mihulish and show all commands" },
-        { name: "update", desc: "Show the latest Mihulish changes" },
-        { name: "prefix", desc: "Check current server prefix" },
-        { name: "settings", desc: "View or configure server roles, channels, and prefix" },
+        { name: "ask", desc: "Ask AI a question" },
+        { name: "server", desc: "Show information about this server" },
+        { name: "update", desc: "Show changes for a release version" },
+        { name: "settings", desc: "View or configure server roles and channels" },
         { name: "link", desc: "Set an appeal link" },
         { name: "sticky", desc: "Manage a sticky message in a channel" },
         { name: "poll", desc: "Create a button-vote poll with optional timer" },
@@ -313,16 +314,19 @@ function buildHelpRow() {
   );
 }
 
-function buildUpdateEmbed() {
+function buildUpdateEmbed(version = "latest") {
+  if (version !== "latest" && !/^v\d+\.\d+\.\d+$/.test(version)) return null;
+  const file = path.join(__dirname, "..", "updates", `${version}.json`);
+  if (!fs.existsSync(file)) return null;
   const update = JSON.parse(
-    fs.readFileSync(path.join(__dirname, "..", "updates", "latest.json"), "utf8"),
+    fs.readFileSync(file, "utf8"),
   );
   const changes = update.changes.map((change, index) => `${index + 1}. ${change}`).join("\n");
   const footer = { text: `${update.date} - ${update.version}` };
   if (!changes)
     return new EmbedBuilder()
       .setColor(COLOR)
-      .setTitle("Mihulish - Latest Changes")
+      .setTitle(`Mihulish - ${update.version} Changes`)
       .setDescription("No changes have been published yet.")
       .setFooter(footer);
   // Discord caps embed descriptions at 4096 chars — split into chunks on line
@@ -343,7 +347,7 @@ function buildUpdateEmbed() {
     (chunk, index) =>
       new EmbedBuilder()
         .setColor(COLOR)
-        .setTitle(index === 0 ? "Mihulish - Latest Changes" : null)
+        .setTitle(index === 0 ? `Mihulish - ${update.version} Changes` : null)
         .setDescription(chunk)
         .setFooter(index === chunks.length - 1 ? footer : null),
   );
@@ -363,12 +367,53 @@ add(
 );
 add(
   new SlashCommandBuilder()
+    .setName("ask")
+    .setDescription("Ask AI a question")
+    .addStringOption((option) => option
+      .setName("question")
+      .setDescription("Your question for the AI")
+      .setRequired(true)
+      .setMaxLength(1000)),
+  "Utility", "Everyone",
+  async (i) => respond(i, {
+    content: await require("./ask").ask(i.options.getString("question", true), i.user.id),
+    allowedMentions: { parse: [] },
+  }),
+);
+add(
+  new SlashCommandBuilder()
+    .setName("server")
+    .setDescription("Show information about this server"),
+  "Utility", "Everyone",
+  (i) => respond(i, require("./server").serverPayload(i.guild)),
+);
+add(
+  new SlashCommandBuilder()
     .setName("update")
-    .setDescription("Show the latest Mihulish changes"),
+    .setDescription("Show changes for a release version")
+    .addStringOption((option) => option
+      .setName("version")
+      .setDescription("Release version, or latest")
+      .setAutocomplete(true)),
   "Utility",
   "Everyone",
-  (i) => respond(i, { embeds: buildUpdateEmbed() }),
+  (i) => {
+    const version = i.options.getString("version")?.trim().toLowerCase() || "latest";
+    const embeds = buildUpdateEmbed(version);
+    return respond(i, embeds
+      ? { embeds: Array.isArray(embeds) ? embeds : [embeds] }
+      : { content: `No release log found for \`${version.slice(0, 40)}\`. Choose a version from the suggestions or use \`latest\`.` });
+  },
 );
+commands.find((c) => c.data.name === "update").autocomplete = async (i) => {
+  const query = i.options.getFocused().toLowerCase();
+  const versions = fs.readdirSync(path.join(__dirname, "..", "updates"))
+    .map((file) => file.replace(/\.json$/, ""))
+    .filter((name) => name === "latest" || /^v\d+\.\d+\.\d+$/.test(name))
+    .sort((a, b) => a === "latest" ? -1 : b === "latest" ? 1 : b.localeCompare(a, undefined, { numeric: true }));
+  await i.respond(versions.filter((name) => name.includes(query)).slice(0, 25)
+    .map((name) => ({ name, value: name })));
+};
 add(
   new SlashCommandBuilder().setName("faq").setDescription("Common TheySix questions and staff links"),
   "Utility", "Everyone",
@@ -2105,13 +2150,6 @@ const settingsCmd = new SlashCommandBuilder()
   )
   .addChannelOption((o) =>
     o.setName("ticket_transcripts").setDescription("Channel where ticket transcripts and ratings are posted"),
-  )
-  .addStringOption((o) =>
-    o
-      .setName("prefix")
-      .setDescription("Custom text-command prefix, for example m.")
-      .setMinLength(1)
-      .setMaxLength(5),
   );
 add(settingsCmd, "Utility", "Administrator", async (i) => {
   if (
@@ -2129,8 +2167,7 @@ add(settingsCmd, "Utility", "Administrator", async (i) => {
     adminRole = i.options.getRole("admin_role"),
     theysixRole = i.options.getRole("themsix_role"),
     log = i.options.getChannel("log_channel"),
-    transcriptCh = i.options.getChannel("ticket_transcripts"),
-    prefix = i.options.getString("prefix");
+    transcriptCh = i.options.getChannel("ticket_transcripts");
   if (muteRole) values.mute_role_id = muteRole.id;
   if (support) {
     if (support.type !== 4)
@@ -2145,17 +2182,13 @@ add(settingsCmd, "Utility", "Administrator", async (i) => {
   if (theysixRole) values.themsix_role_id = theysixRole.id;
   if (log) values.log_channel_id = log.id;
   if (transcriptCh) values.ticket_transcript_channel_id = transcriptCh.id;
-  if (prefix) {
-    if (/\s/.test(prefix)) return deny(i, "The prefix cannot contain spaces.");
-    values.prefix = prefix;
-  }
   if (!Object.keys(values).length) {
     const s = store.settings(i.guildId);
     return respond(i, {
       components: [
         embed(
           "Guild settings",
-          `Mute role: ${s.mute_role_id ? `<@&${s.mute_role_id}>` : "not set"}\nSupport category: ${s.support_category_id ? `<#${s.support_category_id}>` : "not set"}\nManager role: ${s.manager_role_id ? `<@&${s.manager_role_id}>` : "not set"}\nHelper role: ${s.helper_role_id ? `<@&${s.helper_role_id}>` : "not set"}\nMod role: ${s.mod_role_id ? `<@&${s.mod_role_id}>` : "not set"}\nHeadmod role: ${s.headmod_role_id ? `<@&${s.headmod_role_id}>` : "not set"}\nAdmin role: ${s.admin_role_id ? `<@&${s.admin_role_id}>` : "not set"}\nTheySix role: ${s.themsix_role_id ? `<@&${s.themsix_role_id}>` : "not set"}\nLog channel: ${s.log_channel_id ? `<#${s.log_channel_id}>` : "not set"}\nTicket transcript channel: ${s.ticket_transcript_channel_id ? `<#${s.ticket_transcript_channel_id}>` : "not set"}\nPrefix: ${s.prefix || "m."}\nAppeal link: ${s.appeal_link || "not set"}`,
+          `Mute role: ${s.mute_role_id ? `<@&${s.mute_role_id}>` : "not set"}\nSupport category: ${s.support_category_id ? `<#${s.support_category_id}>` : "not set"}\nManager role: ${s.manager_role_id ? `<@&${s.manager_role_id}>` : "not set"}\nHelper role: ${s.helper_role_id ? `<@&${s.helper_role_id}>` : "not set"}\nMod role: ${s.mod_role_id ? `<@&${s.mod_role_id}>` : "not set"}\nHeadmod role: ${s.headmod_role_id ? `<@&${s.headmod_role_id}>` : "not set"}\nAdmin role: ${s.admin_role_id ? `<@&${s.admin_role_id}>` : "not set"}\nTheySix role: ${s.themsix_role_id ? `<@&${s.themsix_role_id}>` : "not set"}\nLog channel: ${s.log_channel_id ? `<#${s.log_channel_id}>` : "not set"}\nTicket transcript channel: ${s.ticket_transcript_channel_id ? `<#${s.ticket_transcript_channel_id}>` : "not set"}\nAppeal link: ${s.appeal_link || "not set"}`,
         ),
       ],
       ephemeral: true,
@@ -2166,7 +2199,7 @@ add(settingsCmd, "Utility", "Administrator", async (i) => {
       components: [
         embed(
           "Settings updated",
-          `Mute role: ${s.mute_role_id ? `<@&${s.mute_role_id}>` : "not set"}\nSupport category: ${s.support_category_id ? `<#${s.support_category_id}>` : "not set"}\nManager role: ${s.manager_role_id ? `<@&${s.manager_role_id}>` : "not set"}\nHelper role: ${s.helper_role_id ? `<@&${s.helper_role_id}>` : "not set"}\nMod role: ${s.mod_role_id ? `<@&${s.mod_role_id}>` : "not set"}\nHeadmod role: ${s.headmod_role_id ? `<@&${s.headmod_role_id}>` : "not set"}\nAdmin role: ${s.admin_role_id ? `<@&${s.admin_role_id}>` : "not set"}\nTheySix role: ${s.themsix_role_id ? `<@&${s.themsix_role_id}>` : "not set"}\nLog channel: ${s.log_channel_id ? `<#${s.log_channel_id}>` : "not set"}\nTicket transcript channel: ${s.ticket_transcript_channel_id ? `<#${s.ticket_transcript_channel_id}>` : "not set"}\nPrefix: ${s.prefix || "m."}\nAppeal link: ${s.appeal_link || "not set"}`,
+          `Mute role: ${s.mute_role_id ? `<@&${s.mute_role_id}>` : "not set"}\nSupport category: ${s.support_category_id ? `<#${s.support_category_id}>` : "not set"}\nManager role: ${s.manager_role_id ? `<@&${s.manager_role_id}>` : "not set"}\nHelper role: ${s.helper_role_id ? `<@&${s.helper_role_id}>` : "not set"}\nMod role: ${s.mod_role_id ? `<@&${s.mod_role_id}>` : "not set"}\nHeadmod role: ${s.headmod_role_id ? `<@&${s.headmod_role_id}>` : "not set"}\nAdmin role: ${s.admin_role_id ? `<@&${s.admin_role_id}>` : "not set"}\nTheySix role: ${s.themsix_role_id ? `<@&${s.themsix_role_id}>` : "not set"}\nLog channel: ${s.log_channel_id ? `<#${s.log_channel_id}>` : "not set"}\nTicket transcript channel: ${s.ticket_transcript_channel_id ? `<#${s.ticket_transcript_channel_id}>` : "not set"}\nAppeal link: ${s.appeal_link || "not set"}`,
         ),
       ],
     });

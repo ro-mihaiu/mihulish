@@ -9,12 +9,13 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "check": "node --check src/index.js && node --check src/database.js && node --check src/tickets.js && node --check src/ticket-learning.js && node --check src/rules.js && node --check src/faq.js && node --check src/utils.js && node --check src/commands.js && node --check src/prefix.js && node --check src/farm-detect.js",
+    "check": "node --check src/index.js && node --check src/database.js && node --check src/tickets.js && node --check src/ticket-learning.js && node --check src/rules.js && node --check src/faq.js && node --check src/utils.js && node --check src/commands.js && node --check src/ask.js && node --check src/server.js && node --check src/prefix.js && node --check src/farm-detect.js",
     "db-check": "node scripts/db-check.js",
     "commands-check": "node scripts/commands-check.js"
   },
   "dependencies": {
     "discord.js": "^14.27.0",
-    "dotenv": "^17.4.2"
+    "dotenv": "^17.4.2",
+    "openai": "^7.74.0"
   }
 }

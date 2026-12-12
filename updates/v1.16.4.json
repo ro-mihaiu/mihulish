@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-12",
+  "version": "v1.16.4",
+  "changes": [
+    "Added `/ask question:<text>` using the Bot-Hosting AI API, Minecraft-only topic checks, TheySix Wiki and Minecraft Wiki references, and a DM support ticket handoff.",
+    "Added `/server` with server details including members, channels, roles, emojis, stickers, boosts, verification, and creation date.",
+    "Added `/update version:<version>` with suggestions for older release logs; leaving the version blank shows the latest log.",
+    "Disabled text-prefix commands so commands are used through Discord slash commands."
+  ]
+}

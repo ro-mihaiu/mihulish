@@ -31,7 +31,6 @@ const {
 } = require("./commands");
 const { handleTicketInteraction, handleModmailDm, handleCloseRequestButton, processExpiredCloseRequests } = require("./tickets");
 const { handleRulesSelect } = require("./rules");
-const { handlePrefixMessage } = require("./prefix");
 const { logCommand, logEvent, sendDM } = require("./commands");
 const logger = require("./logger");
 
@@ -162,7 +161,6 @@ setInterval(() => {
   deliverDueReminders(client).catch((e) => console.error("[reminders]", e.message));
   finishEndedPolls(client).catch((e) => console.error("[polls]", e.message));
 }, 30000);
-client.on(Events.MessageCreate, handlePrefixMessage);
 client.on(Events.MessageCreate, (message) => {
   handleModmailDm(message).catch((e) => console.error("[modmail] DM:", e.message));
 });
@@ -401,7 +399,7 @@ client.on(Events.InteractionCreate, async (i) => {
   }
   logCommand(i.guildId, i.client, {
     command: `/${i.commandName}`,
-    input: i.options.data
+    input: i.commandName === "ask" ? "[question hidden]" : i.options.data
       .filter((o) => o.value !== undefined)
       .map((o) => {
         let value = o.value;
