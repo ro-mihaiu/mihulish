@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-13",
+  "version": "v1.17.0",
+  "changes": [
+    "Added an AI feedback button to `/ask` replies and a `/feedback` command that opens the feedback form. [Commit](https://github.com/ro-mihaiu/mihulish/commit/3bb37871062a03ec6e83434b1e343e0296983d6e)",
+    "Expanded `/ask` to cover general Minecraft gameplay, including items, mobs, crafting, survival, and Skyblock. [Commit](https://github.com/ro-mihaiu/mihulish/commit/389c207b238a0f6e7a2fef351d93957535d4b418)",
+    "Added direct answers for common questions about the bot and server, greetings, and the planned TheySix SMP. [Bot answers](https://github.com/ro-mihaiu/mihulish/commit/a89ce60a56c938bd1c9fcbe51fcf4e466e72c0aa) · [Server answers](https://github.com/ro-mihaiu/mihulish/commit/87705b7ea1d676a15c66f59d338bc9710884768b)",
+    "Improved farm and download answers, including shulker guidance, Bedrock gold farm checks, and clearer world download steps. [Shulker fix](https://github.com/ro-mihaiu/mihulish/commit/2b1a5a450f07f1bd6b2c011c94b7210546a5836a) · [Gold farm](https://github.com/ro-mihaiu/mihulish/commit/836903b0874c61d4c840009c2e622ee128b8796e) · [Downloads](https://github.com/ro-mihaiu/mihulish/commit/3dabca49b6bcfeb3ed8edddce8eb7af30fe1f125)",
+    "Made `/ask` use relevant recent questions for follow-ups and improved wiki source selection and answer completeness. [Memory](https://github.com/ro-mihaiu/mihulish/commit/f2e46c89d81ed819d515cdda68159b8f433fe380) · [Answers](https://github.com/ro-mihaiu/mihulish/commit/199467e443488951e9d381481646420020b76c7f)",
+    "Added Groq as an AI provider option when configured. [Commit](https://github.com/ro-mihaiu/mihulish/commit/ea8a490fea6018f2ba542de184a3a45c4358f493)"
+  ]
+}
