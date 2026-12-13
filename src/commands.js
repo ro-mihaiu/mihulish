@@ -279,6 +279,7 @@ function buildHelpEmbed() {
       cmds: [
         { name: "help", desc: "Learn about Mihulish and show all commands" },
         { name: "ask", desc: "Ask AI a question" },
+        { name: "feedback", desc: "Leave feedback about the AI helper" },
         { name: "server", desc: "Show information about this server" },
         { name: "update", desc: "Show changes for a release version" },
         { name: "settings", desc: "View or configure server roles and channels" },
@@ -380,9 +381,31 @@ add(
       return respond(i, { content: "Use `/ask` in <#1581362528431374447>.", allowedMentions: { parse: [] } });
     return respond(i, {
       content: await require("./ask").ask(i.options.getString("question", true), i.user.id, i.guildId),
+      components: [new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setLabel("Leave AI feedback")
+          .setStyle(ButtonStyle.Link)
+          .setURL("https://dyno.gg/form/b43c6f2e"),
+      )],
       allowedMentions: { parse: [] },
     });
   },
+);
+add(
+  new SlashCommandBuilder()
+    .setName("feedback")
+    .setDescription("Leave feedback about the AI helper"),
+  "Utility", "Everyone",
+  (i) => respond(i, {
+    content: "Got feedback about `/ask`? Use the form below to tell us what worked or what needs fixing.",
+    components: [new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setLabel("Open AI feedback form")
+        .setStyle(ButtonStyle.Link)
+        .setURL("https://dyno.gg/form/b43c6f2e"),
+    )],
+    allowedMentions: { parse: [] },
+  }),
 );
 add(
   new SlashCommandBuilder()
