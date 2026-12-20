@@ -42,9 +42,9 @@ Run `/settings` without options to view the current guild settings. These values
 
 ## Discord Developer Portal intents
 
-Mihulish requests only the standard `Guilds`, `GuildModeration`, `GuildMessages`, and `DirectMessages` intents. All privileged intents can stay off.
+Mihulish requests only these four standard intents: `Guilds`, `GuildModeration`, `GuildMessages`, and `DirectMessages`. None is privileged, so nothing needs to be enabled in the Discord Developer Portal.
 
-Use slash commands like `/help` in servers. DM modmail can still read direct messages. Automatic member join, leave, and timeout-change logs are unavailable.
+Use slash commands like `/help` in servers. DM modmail can still read direct messages. Member join, leave, and timeout-change logging has been removed because Discord rejected login when the bot requested the privileged `GuildMembers` intent, and we do not want to enable it in the Developer Portal.
 
 For the moderation features, invite Mihulish with the Discord permissions it needs, including `View Channel`, `Send Messages`, `Manage Roles` for role-based staff/mute features, `Kick Members`, `Ban Members`, and `Moderate Members` as applicable.
 

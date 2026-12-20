@@ -29,7 +29,7 @@ const {
   finishEndedPolls,
   deliverDueReminders,
 } = require("./commands");
-const { handleTicketInteraction, handleModmailDm, handleCloseRequestButton, processExpiredCloseRequests, closeTicket } = require("./tickets");
+const { handleTicketInteraction, handleModmailDm, handleCloseRequestButton, processExpiredCloseRequests } = require("./tickets");
 const { handleRulesSelect } = require("./rules");
 const { logCommand, logEvent, sendDM } = require("./commands");
 const logger = require("./logger");
@@ -48,7 +48,6 @@ if (fs.existsSync(oneShotFarmImporter)) require(oneShotFarmImporter);
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildModeration,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.DirectMessages,
@@ -493,45 +492,6 @@ client.on(Events.InteractionCreate, async (i) => {
     .catch(() => {});
 });
 
-client.on(Events.GuildMemberAdd, (member) => {
-  logEvent(member.guild.id, member.client, {
-    title: "📥 Member Joined",
-    description: `${member} - ${member.user.username} joined the server.\n**Account created:** <t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`,
-  }).catch(() => {});
-});
-
-async function closeTicketsForDepartedMember(member) {
-  const tickets = store.listOpenTickets(member.guild.id)
-    .filter((ticket) => ticket.ticket_user_id === member.id);
-  for (const ticket of tickets) {
-    const channel = await member.guild.channels.fetch(ticket.channel_id).catch(() => null);
-    if (!channel || !channel.isTextBased()) continue;
-    await closeTicket({
-      guild: member.guild,
-      guildId: member.guild.id,
-      channel,
-      channelId: channel.id,
-      client: member.client,
-      user: member.client.user,
-      member: null,
-      memberPermissions: null,
-    }, {
-      viaCommand: true,
-      reason: "Ticket owner left the server",
-    });
-  }
-}
-
-client.on(Events.GuildMemberRemove, (member) => {
-  logEvent(member.guild.id, member.client, {
-    title: "📤 Member Left",
-    description: `${member} - ${member.user.username} left the server.`,
-  }).catch(() => {});
-  closeTicketsForDepartedMember(member).catch((e) =>
-    console.error("[tickets] member leave cleanup:", e.message),
-  );
-});
-
 client.on(Events.GuildBanAdd, (ban) => {
   logEvent(ban.guild.id, ban.client, {
     title: "🔨 Member Banned",
@@ -544,21 +504,6 @@ client.on(Events.GuildBanRemove, (ban) => {
     title: "🔓 Member Unbanned",
     description: `${ban.user} - ${ban.user.username} was unbanned.`,
   }).catch(() => {});
-});
-
-client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
-  if (!oldMember.communicationDisabledUntilTimestamp && newMember.communicationDisabledUntilTimestamp) {
-    const until = newMember.communicationDisabledUntilTimestamp;
-    logEvent(newMember.guild.id, newMember.client, {
-      title: "🔇 Member Muted (Timeout)",
-      description: `${newMember} - ${newMember.user.username} was muted.\n**Until:** <t:${Math.floor(until / 1000)}:F> (<t:${Math.floor(until / 1000)}:R>)`,
-    }).catch(() => {});
-  } else if (oldMember.communicationDisabledUntilTimestamp && !newMember.communicationDisabledUntilTimestamp) {
-    logEvent(newMember.guild.id, newMember.client, {
-      title: "🔊 Member Unmuted",
-      description: `${newMember} - ${newMember.user.username} was unmuted.`,
-    }).catch(() => {});
-  }
 });
 
 client.on(Events.Error, (e) => console.error("[discord]", e));
