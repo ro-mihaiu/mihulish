@@ -73,6 +73,9 @@ function scopeLabel(completion) {
 }
 
 function commonAnswer(question) {
+  if (/\bbedrock\b/i.test(question) && /\biron (?:golem )?farm\b/i.test(question) &&
+      /\b(?:broken|stopped|not working|doesn.t work|no golems?|no iron|used to work|worked before)\b/i.test(question))
+    return `Bedrock iron farms do **not** need a zombie, and golems can spawn during the day or night. Check the village has at least **10 villagers and 20 beds**, every villager is linked to a bed, and at least **75% worked at a workstation during the last in-game day**. Then check for golems stuck nearby and confirm the spawning platform is inside the village's golem-spawn area and within simulation distance; a nearby bed or workstation can shift the village center. Tell me your Bedrock version and farm design if it still fails. [Bedrock iron golem rules](https://minecraft.wiki/w/Iron_golem#Bedrock_Edition)\n\n${SUPPORT}`;
   if (/\b(?:iron|ingot)\b/i.test(question) && /\bzomb(?:ie|ies)\b/i.test(question) && /\b(?:rare|chance|odds|probability|drop|get|killing|kill)\b/i.test(question))
     return `A zombie has a **0.83% chance (1 in 120)** to drop one iron ingot when killed by a player or tamed wolf. Looting raises that to about **1.17%, 1.50%, or 1.83%** for levels I, II, or III. [Minecraft Wiki: rare drops](https://minecraft.wiki/w/Rare_drops)\n\n${SUPPORT}`;
   if (/\bskyblock\b/i.test(question) && /\biron\b/i.test(question) && /\b(?:get|obtain|find|make|farm)\b/i.test(question))
@@ -162,7 +165,10 @@ async function ask(question, userId, guildId) {
   if (correctedAnswer) return remember(correctedAnswer);
   const knownAnswer = looksLikeFollowUp(question) ? null : commonAnswer(question);
   if (knownAnswer) return remember(knownAnswer);
-  if (!localScope && !process.env.GROQ_API_KEY && !process.env.OPENAI_API_KEY) return REFUSAL;
+  // The model's scope label is advisory; it must not broaden the bot's
+  // documented Minecraft/TheySix scope when the current request has no local
+  // topic signal and is not a clear follow-up.
+  if (!localScope) return REFUSAL;
   if (!process.env.GROQ_API_KEY &&
       (!process.env.OPENAI_API_KEY || !process.env.OPENAI_BASE_URL || !process.env.BOTHOSTING_AI_MODEL)) {
     return "AI is not configured. Set GROQ_API_KEY or enable Bot-Hosting AI, then restart the bot.";

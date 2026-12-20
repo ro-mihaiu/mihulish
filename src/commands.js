@@ -16,7 +16,7 @@ const fs = require("fs");
 const path = require("path");
 const { AttachmentBuilder } = require("discord.js");
 const store = require("./database");
-const { runPanelCommand, runCloseCommand, openTicket, reopenTicket, deleteTicket, claimTicket, reportMessage, PANEL_QUESTIONS, AUTO_ASSIGN_RULES } = require("./tickets");
+const { runPanelCommand, runCloseCommand, openTicket, reopenTicket, deleteTicket, claimTicket, reportMessage, PANEL_QUESTIONS } = require("./tickets");
 const { makeEmbed, logCommand, logEvent, logModeration, sendDM, fetchVideoTitle, resolveThumbnail, searchWikis } = require("./utils");
 const COLOR = 0xe91e63;
 const DOCS = "https://mihulish.ro-mihaiu.xyz";
@@ -140,7 +140,18 @@ function staffStatusLine(row) {
 }
 // Display-order rank for imported role names when no live Discord role is mapped.
 const ROLE_NAME_RANK = [
-  "TheySix", "Manager", "Admin", "Head Moderator", "Moderator", "Helper Team",
+  "TheySix",
+  "Manager",
+  "Admin",
+  "Head Moderator",
+  "Moderator",
+  "Developer",
+  "Helper",
+  "Retired",
+  "Partner",
+  "HELP",
+  "Staff",
+  "Trial Staff",
 ];
 function roleNameRank(name) {
   const idx = ROLE_NAME_RANK.indexOf(name);
@@ -1596,8 +1607,17 @@ add(ticketCmd, "Tickets", "Everyone", async (i) => {
         t.panel,
         ...(answers || []).map((a) => String(a).toLowerCase()),
       ].join("\n");
+      const helperRules = [
+        { tag: "java", panels: ["java"], keywords: ["dn", "download number", "essentials", "java", "schematic", "litematica", "world download", "singleplayer"] },
+        { tag: "bedrock", panels: ["br"], keywords: ["bedrock", "realm", "addon", "behavior pack", "resource pack"] },
+        { tag: "bug", panels: ["bug"], keywords: ["bug", "exploit", "crash", "glitch", "dupe"] },
+        { tag: "report", panels: ["report"], keywords: ["grief", "steal", "hacks", "cheat", "xray", "harass", "ban", "reported"] },
+        { tag: "partnership", panels: ["partnership"], keywords: ["discord", "youtube", "tiktok", "collab", "subscriber", "views"] },
+        { tag: "management", panels: ["management"], keywords: ["staff", "appeal", "unban", "refund", "complaint", "management"] },
+        { tag: "management", panels: ["staff-apply"], keywords: ["apply", "application", "staff"] },
+      ];
       const matches = [];
-      for (const rule of AUTO_ASSIGN_RULES) {
+      for (const rule of helperRules) {
         const panelHit = rule.panels.includes(t.panel);
         const keywordHit = rule.keywords.some((k) => haystack.includes(k));
         if (!panelHit && !keywordHit) continue;
@@ -2629,6 +2649,23 @@ function dnMissMessage(guildId, rawDn) {
     : "";
   return `No farm found for DN \`${store.normalizeDn(rawDn) || rawDn}\`.${hints} Start typing in \`/dn\` to browse every DN.`;
 }
+async function dnSitePageExists(dn) {
+  const url = `${FARM_SITE}/${encodeURIComponent(dn)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    let response = await fetch(url, { method: "HEAD", redirect: "follow", signal: controller.signal });
+    if (response.status === 405 || response.status === 501) {
+      response = await fetch(url, { method: "GET", redirect: "follow", signal: controller.signal });
+      await response.body?.cancel();
+    }
+    return response.ok && new URL(response.url).pathname.replace(/\/$/, "") === new URL(url).pathname;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 add(dnCmd, "Farms", "Everyone", async (i) => {
   const dn = store.normalizeDn(i.options.getString("dn"));
   const send = i.options.getString("send") || "dms";
@@ -2638,9 +2675,15 @@ add(dnCmd, "Farms", "Everyone", async (i) => {
       ephemeral: true,
     });
   const farm = store.getFarm(i.guildId, dn);
-  if (!farm)
+  if (!farm) {
+    if (await dnSitePageExists(dn))
+      return respond(i, {
+        content: `Found a DN page for \`${dn}\` on TheySix: ${FARM_SITE}/${encodeURIComponent(dn)}`,
+        ephemeral: true,
+      });
     // Not found: no cooldown consumed — typos shouldn't burn the 2-minute wait.
     return respond(i, { content: dnMissMessage(i.guildId, dn), ephemeral: true });
+  }
 
   const last = store.getDnCooldown(i.user.id);
   const bypass = i.member?.roles?.cache?.has(DN_STAFF_ROLE_ID) || isBotOwner(i.user.id, i.client);

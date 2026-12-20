@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-20",
+  "version": "v1.17.1",
+  "changes": [
+    "Tickets are no longer assigned to staff automatically; staff can still claim them or use the staff helper.",
+    "Open registered tickets are automatically closed when their owner leaves the server. Unregistered channels are not renamed or deleted.",
+    "Updated `/staff list` to follow the requested role order, and `/dn` now checks TheySix pages when a DN is missing from the bot catalog.",
+    "Improved `/ask` Bedrock iron-farm troubleshooting and stopped AI scope classification from turning unrelated chat into Minecraft replies.",
+    "Added an AI workflow reference to the ts-mc/website agent instructions: [AI-AGENTS.md](https://github.com/ts-mc/website/blob/main/AI-AGENTS.md)."
+  ]
+}

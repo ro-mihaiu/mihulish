@@ -237,69 +237,6 @@ const PANEL_QUESTIONS = {
   ],
 };
 
-// Keyword rules for automatic staff assignment. Each rule matches on the panel
-// type and/or keywords found anywhere in the answers (DN, video link, problem
-// description, …). The matching tag name gives expertise-tagged staff priority.
-const AUTO_ASSIGN_RULES = [
-  { tag: "java", panels: ["java"], keywords: ["dn", "download number", "essentials", "java", "schematic", "litematica", "world download", "singleplayer"] },
-  { tag: "bedrock", panels: ["br"], keywords: ["bedrock", "realm", "addon", "behavior pack", "resource pack"] },
-  { tag: "bug", panels: ["bug"], keywords: ["bug", "exploit", "crash", "glitch", "dupe"] },
-  { tag: "report", panels: ["report"], keywords: ["grief", "steal", "hacks", "cheat", "xray", "harass", "ban", "reported"] },
-  { tag: "partnership", panels: ["partnership"], keywords: ["discord", "youtube", "tiktok", "collab", "subscriber", "views"] },
-  { tag: "management", panels: ["management"], keywords: ["staff", "appeal", "unban", "refund", "complaint", "management"] },
-  { tag: "management", panels: ["staff-apply"], keywords: ["apply", "application", "staff"] },
-];
-
-// Auto-assigns the ticket to the best-matching staff member based on the
-// ticket's answers. Rules are scored: the DN answer, the video link, the
-// problem description and the ticket panel all contribute. Staff with a
-// matching expertise tag are preferred, then the staff member with the least
-// currently-claimed tickets wins (simple round-robin between equals).
-// The ticket creator is never considered — they are not staff and should not
-// be pinged or assigned.
-function autoAssignStaff(guild, panel, answers, excludeUserId = null) {
-  const staff = store.listStaff(guild.id).filter((s) => s.user_id && s.user_id !== excludeUserId);
-  if (!staff.length) return null;
-
-  const haystack = [
-    panel,
-    ...(answers || []).map((a) => String(a).toLowerCase()),
-  ].join("\n");
-
-  // How many open tickets each staff member already owns (load balancing).
-  const load = new Map(
-    store.db
-      .prepare(
-        "SELECT assigned_staff_id AS id, COUNT(*) AS n FROM tickets WHERE guild_id=? AND status='OPEN' AND assigned_staff_id IS NOT NULL GROUP BY assigned_staff_id",
-      )
-      .all(guild.id)
-      .map((r) => [r.id, r.n]),
-  );
-
-  let best = null;
-  let bestScore = -Infinity;
-  for (const s of staff) {
-    let score = 0;
-    for (const rule of AUTO_ASSIGN_RULES) {
-      const panelHit = rule.panels.includes(panel);
-      const keywordHit = rule.keywords.some((k) => haystack.includes(k));
-      if (!panelHit && !keywordHit) continue;
-      let ruleScore = (panelHit ? 2 : 0) + (keywordHit ? 1 : 0);
-      // Staff with the matching expertise tag get a big bonus.
-      const tagged = store.tagMembers(guild.id, rule.tag);
-      if (tagged.includes(s.user_id)) ruleScore += 3;
-      score += ruleScore;
-    }
-    score -= (load.get(s.user_id) || 0) * 0.5; // prefer less loaded staff
-    if (score > bestScore) {
-      bestScore = score;
-      best = s.user_id;
-    }
-  }
-  // Don't auto-assign when nothing matched at all.
-  return bestScore > 0 ? best : null;
-}
-
 // Panel metadata is keyed by panel name; `panelLabel` resolves the display
 // name for any panel (falls back to the raw panel key).
 function panelLabel(panel) {
@@ -598,26 +535,10 @@ async function createTicket(interaction, panel, answers, evidence = null) {
     PANEL_QUESTIONS[panel] || [],
   );
 
-  // Auto-assign the ticket to the staff member whose expertise best matches
-  // the answers (DN, video link, problem description). The ticket creator is
-  // never considered — they are not staff and should not be pinged.
-  const autoAssigned = restricted ? null : autoAssignStaff(guild, panel, answers, interaction.user.id);
-  if (autoAssigned) {
-    store.assignTicket(guild.id, channel.id, autoAssigned);
-    sendDM(
-      autoAssigned,
-      interaction.client,
-      "Ticket Auto-Assigned",
-      `You have been auto-assigned a **${panel}** ticket in **${guild.name}**: <#${channel.id}>`,
-    ).catch(() => {});
-  }
-
   // Fill the welcome embed with the answers from the required-question form.
   let description =
     `Hey <@${interaction.user.id}>, welcome to your ticket.\n` +
-    (autoAssigned
-      ? `This ticket has been auto-assigned to <@${autoAssigned}> based on your answers.\n`
-      : `The staff team has been notified.\n`);
+    `The staff team has been notified.\n`;
   const questions = PANEL_QUESTIONS[panel] || [];
   if (answers?.length) {
     description +=
@@ -637,11 +558,11 @@ async function createTicket(interaction, panel, answers, evidence = null) {
   }
   description += `Ask staff to close this modmail once your issue is resolved.`;
   const created = embed(`📩 ${panelLabel(panel)} modmail`, description.slice(0, 4000));
-  created.setFooter({ text: `Mihulish | Modmail · #${panel}${autoAssigned ? " · auto-assigned" : ""}` });
+  created.setFooter({ text: `Mihulish | Modmail · #${panel}` });
   await channel.send({
     content: TICKET_PING_ROLE_IDS.map((id) => `<@&${id}>`).join(" "),
     embeds: [created],
-    components: [ticketControls(false, { claimed: Boolean(autoAssigned) })],
+    components: [ticketControls(false)],
     allowedMentions: { roles: TICKET_PING_ROLE_IDS, users: [] },
   });
 
@@ -1351,5 +1272,4 @@ module.exports = {
   CLOSE_REQUEST_REJECT_CUSTOM_ID,
   ticketControls,
   PANEL_QUESTIONS,
-  AUTO_ASSIGN_RULES,
 };

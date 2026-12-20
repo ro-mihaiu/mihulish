@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-20",
+  "version": "v1.17.2",
+  "changes": [
+    "Improved `/ask` Bedrock iron-farm troubleshooting and stopped AI scope classification from turning unrelated chat into Minecraft replies.",
+    "The local `/ask` scope gate now keeps casual unrelated chat from being passed to the AI for classification."
+  ]
+}
